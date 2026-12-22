@@ -143,7 +143,7 @@ alone. Exit 0 only if every check passed. CI runs it on every platform.
 ### `pra --version`
 
 ```
-pra 0.2.0
+pra 0.3.0
 commit: ad0dd25
 built: 2026/11/15
 fpc: 3.2.2

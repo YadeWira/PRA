@@ -47,7 +47,7 @@ const
   DEFLATE_PARTS_STREAM = 5;
   OLD_IMAGE_STREAM = 2;
   STREAM_VERSION = DEFLATE_PARTS_STREAM;
-  PRA_VERSION = '0.2.0';
+  PRA_VERSION = '0.3.0';
 
 var
   { A band is coded on its own, with fresh models, so bands are coded and
