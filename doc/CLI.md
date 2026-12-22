@@ -40,7 +40,7 @@ All warnings and errors go to stderr.
 
 | exit status | when |
 |---|---|
-| 0 | every file went through (`t`: every `.pra` verified; `selftest`: every check passed) |
+| 0 | every file went through (`t`: every `.pra` verified; `selftest`: every check passed; `info`: every file read and described, one that PRA refuses included) |
 | 1 | a file failed: it is not what the command takes, it is damaged, it could not be read or written (each with its line on stderr); the command's own output could not be written (a full disk); `selftest`: a check failed |
 | 2 | usage error: an unknown command or option, a value out of range, an option for another command, `--cpu` with a path not here |
 | 3 | a bug in PRA: an exception that is not about the file or the system (a range check, an access violation; not a read or a write the system refused, nor memory it did not give). The run ends with `This is a bug in PRA. Please run: pra report FILE and open an issue at https://github.com/YadeWira/PRA/issues` |
@@ -282,6 +282,10 @@ that both commands behave the same.
   without `-f` (`a.ppm` and `a.pnm`, `d1/p.pgm` and `d2/p.pgm` with
   `--output-dir`, the same file twice), naming the input that took it; so
   does an output that is another input of the run.
+- **An output that is its own input is refused, with or without `-f`**:
+  `pra a -f x.ppm -o x.ppm` would replace the image with its `.pra`. On
+  Unix the same goes for a name that leads to the input through a link (the
+  same device and inode).
 - **On Unix a backslash is part of the name**, not a separator:
   `a\x.ppm` gives `a\x.pra`.
 - **Values with `=` or a space, never glued**: `-th 4` or `--threads=4`. A

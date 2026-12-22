@@ -63,6 +63,21 @@ rm -f "$W/g.pgm"
 echo plain > "$W/plain"
 check "a write the system refuses: its own words, not just a number" bash -c "
   ! '$PRA' a '$W/in/gray8.pgm' -o '$W/plain/x.pra' 2> '$W/err.txt' && grep -q 'could not write it: [A-Za-z]' '$W/err.txt'"
+mkdir -p "$W/own"; cp "$W/in/color.ppm" "$W/own/s.ppm"
+check "a -f s.ppm -o s.ppm: the output is the input, refused" bash -c "
+  ! '$PRA' a -f '$W/own/s.ppm' -o '$W/own/s.ppm' 2> '$W/own/e1.txt' && grep -q 's.ppm: is the input itself' '$W/own/e1.txt' &&
+  cmp -s '$W/in/color.ppm' '$W/own/s.ppm'"
+"$PRA" a -q "$W/own/s.ppm" -o "$W/own/s.pra"; cp "$W/own/s.pra" "$W/own/s.ref"
+check "x -f s.pra -o s.pra: refused, s.pra untouched" bash -c "
+  ! '$PRA' x -f '$W/own/s.pra' -o '$W/own/s.pra' 2> '$W/own/e2.txt' && grep -q 's.pra: is the input itself' '$W/own/e2.txt' &&
+  cmp -s '$W/own/s.ref' '$W/own/s.pra'"
+ln -sf s.pra "$W/own/sl.ppm"
+check "x -f s.pra -o a link to it: refused" bash -c "
+  ! '$PRA' x -f '$W/own/s.pra' -o '$W/own/sl.ppm' 2> '$W/own/e3.txt' && grep -q 'is the input itself (a link to it)' '$W/own/e3.txt' &&
+  cmp -s '$W/own/s.ref' '$W/own/s.pra' && [ -L '$W/own/sl.ppm' ]"
+check "--threads 4: says to write --threads=4" bash -c "
+  '$PRA' a --threads 4 '$W/own/s.ppm' 2>&1 | grep -q 'write --threads=4'"
+
 echo "--- what does not verify"
 python3 -I -c "
 import sys; d = bytearray(open(sys.argv[1], 'rb').read()); d[20] ^= 1; open(sys.argv[2], 'wb').write(d)" "$W/g.pra" "$W/h.pra"

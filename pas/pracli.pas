@@ -306,6 +306,13 @@ begin
   else UsageError('--cpu needs a path: --cpu=plain or --cpu=sse41');
 end;
 
+{ "--threads 4" and the like: these values go after an equals sign }
+procedure EqSpaced(const name: string; next: Integer);
+begin
+  if next <= ArgCount then UsageError('"' + name + ' ' + args[next] + '": write ' + name + '=' + args[next])
+  else UsageError(name + ' needs a value: ' + name + '=...');
+end;
+
 procedure ParseArgs;
 var i: Integer; a, v: string; n: Integer; onlyFiles: Boolean;
 
@@ -360,6 +367,7 @@ begin
     if onlyFiles or (a = '') or (a[1] <> '-') or (a = '-') then inputs.Add(a)
     else if a = '--' then onlyFiles := True
     else if a = '--cpu' then CpuSpaced(i + 1)
+    else if (a = '--threads') or (a = '--max-output') or (a = '--output-dir') then EqSpaced(a, i + 1)
     else if (a = '-h') or (a = '--help') then Usage(0)
     else if a = '-o' then outArg := NextValue
     else if Copy(a, 1, 13) = '--output-dir=' then outDir := Copy(a, 14, MaxInt)
@@ -506,6 +514,19 @@ begin
   Result.Sorted := True;
 end;
 
+{ Whether a and b are one file (Unix: the same device and inode, through
+  links), when both are there; Windows: only the names (PathKey) }
+function SameFileAs(const a, b: string): Boolean;
+{$ifdef UNIX} var sa, sb: Stat; {$endif}
+begin
+  {$ifdef UNIX}
+  Result := (fpStat(a, sa) = 0) and (fpStat(b, sb) = 0) and
+            (sa.st_dev = sb.st_dev) and (sa.st_ino = sb.st_ino);
+  {$else}
+  Result := False;
+  {$endif}
+end;
+
 { Takes path as the output of the current job. Without this, with -f two
   inputs with the same output (a.ppm and a.pnm, or the same name from two
   folders with --output-dir) both said they were written, and only the last
@@ -526,10 +547,15 @@ begin
     if inKeys.Find(key, i) then begin
       while (i > 0) and (inKeys[i - 1] = key) do Dec(i);
       while (i < inKeys.Count) and (inKeys[i] = key) do begin
-        if PtrInt(inKeys.Objects[i]) <> k then begin Fail(path + ': also an input of this run'); Exit; end;
-        Inc(i);
+        { its own input too: -f replaced the original with its .pra
+          (pra a -f x.ppm -o x.ppm) }
+        if PtrInt(inKeys.Objects[i]) = k then Fail(path + ': is the input itself')
+        else Fail(path + ': also an input of this run');
+        Exit;
       end;
     end;
+    { the same file under another name: a link to the input }
+    if SameFileAs(path, jobs[k].name) then begin Fail(path + ': is the input itself (a link to it)'); Exit; end;
     outKeys.AddObject(key, TObject(PtrInt(k)));
     Result := True;
   finally
